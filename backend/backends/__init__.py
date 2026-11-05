@@ -632,6 +632,13 @@ def engine_has_model_sizes(engine: str) -> bool:
 
 async def load_engine_model(engine: str, model_size: str = "default") -> None:
     """Load a model for the given engine, handling engines with multiple model sizes."""
+    # Local patch (anton): an 8 GB GPU holds one model, and Voicebox keeps every
+    # engine it has used loaded, so free the others first. Ceiling: no
+    # concurrency guard; drop this patch if upstream adds an auto-unload setting.
+    for cfg in get_all_model_configs():
+        if cfg.engine != engine and check_model_loaded(cfg):
+            unload_model_by_config(cfg)
+
     backend = get_tts_backend_for_engine(engine)
     if engine in ("qwen", "qwen_custom_voice"):
         await backend.load_model_async(model_size)
