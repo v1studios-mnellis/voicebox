@@ -344,8 +344,10 @@ async def _create_speech(request: Request, db: Session) -> Response:
     except ValueError as exc:
         raise OpenAIError(400, str(exc), param="model", code="engine_not_compatible") from exc
 
+    language = getattr(profile, "language", None) or "en"
+
     try:
-        await ensure_model_cached_or_raise(engine, model_size or "default")
+        await ensure_model_cached_or_raise(engine, model_size or "default", language=language)
     except HTTPException as exc:
         raise OpenAIError(
             400,
@@ -354,7 +356,7 @@ async def _create_speech(request: Request, db: Session) -> Response:
             param="model",
             code="model_not_downloaded",
         ) from exc
-    await load_engine_model(engine, model_size or "default")
+    await load_engine_model(engine, model_size or "default", language=language)
     tts_model = get_tts_backend_for_engine(engine)
 
     voice_prompt = await profiles.create_voice_prompt_for_profile(str(profile.id), db, engine=engine)
@@ -376,7 +378,7 @@ async def _create_speech(request: Request, db: Session) -> Response:
             tts_model,
             data.input,
             voice_prompt,
-            language=getattr(profile, "language", None) or "en",
+            language=language,
             instruct=data.instructions,
             trim_fn=trim_fn,
             runaway_detector=runaway_detector,
