@@ -85,6 +85,16 @@ class GenerationRequest(BaseModel):
     seed: Optional[int] = Field(None, ge=0)
     model_size: Optional[str] = Field(default="1.7B", pattern="^(1\\.7B|0\\.6B|1B|3B)$")
     instruct: Optional[str] = Field(None, max_length=500)
+    exaggeration: Optional[float] = Field(
+        None,
+        ge=0.0,
+        le=1.5,
+        description=(
+            "Delivery intensity for engines with a usable one (Chatterbox English model): 0.0 flat to "
+            "1.5 animated. Defaults to 0.5. Ignored by engines without one, and by the Chatterbox "
+            "multilingual model, whose exaggeration invents words and stretches the take."
+        ),
+    )
     engine: Optional[str] = Field(default=None, pattern="^(qwen|qwen_custom_voice|qwen_voice_design|luxtts|chatterbox|chatterbox_turbo|tada|kokoro|omnivoice)$")
     personality: bool = Field(
         default=False,

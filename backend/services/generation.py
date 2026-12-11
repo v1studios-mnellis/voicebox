@@ -55,6 +55,7 @@ async def run_generation(
     normalize: bool = False,
     effects_chain: Optional[list] = None,
     instruct: Optional[str] = None,
+    exaggeration: Optional[float] = None,
     mode: Literal["generate", "retry", "regenerate"],
     max_chunk_chars: Optional[int] = None,
     crossfade_ms: Optional[int] = None,
@@ -84,7 +85,7 @@ async def run_generation(
         if not tts_model.is_loaded():
             await history.update_generation_status(generation_id, "loading_model", bg_db)
 
-        await load_engine_model(engine, model_size)
+        await load_engine_model(engine, model_size, language=language)
 
         voice_prompt = await profiles.create_voice_prompt_for_profile(
             profile_id,
@@ -101,6 +102,7 @@ async def run_generation(
             language=language,
             seed=seed if mode != "regenerate" else None,
             instruct=instruct,
+            exaggeration=exaggeration,
             trim_fn=trim_fn,
             runaway_detector=runaway_detector,
         )
@@ -277,6 +279,7 @@ async def generate_audio_sync(
     model_size: str,
     seed: Optional[int] = None,
     instruct: Optional[str] = None,
+    exaggeration: Optional[float] = None,
     normalize: bool = True,
     max_chunk_chars: Optional[int] = None,
     crossfade_ms: Optional[int] = None,
@@ -307,7 +310,7 @@ async def generate_audio_sync(
     tts_model = None
     try:
         tts_model = get_tts_backend_for_engine(engine)
-        await load_engine_model(engine, model_size)
+        await load_engine_model(engine, model_size, language=language)
 
         voice_prompt = await profiles.create_voice_prompt_for_profile(
             profile_id,
@@ -325,6 +328,7 @@ async def generate_audio_sync(
         language=language,
         seed=seed,
         instruct=instruct,
+        exaggeration=exaggeration,
         trim_fn=trim_fn,
         runaway_detector=runaway_detector,
     )

@@ -138,6 +138,7 @@ The request path from frontend to audio file:
      "seed": 42,
      "model_size": "1.7B",
      "instruct": "warm, slightly amused",
+     "exaggeration": 0.5,
      "engine": "qwen",
      "max_chunk_chars": 800
    }
@@ -177,6 +178,27 @@ Two engines support natural-language delivery control via the `instruct` kwarg:
 ```
 
 Other engines ignore `instruct` entirely.
+
+## Intensity (`exaggeration`)
+
+One engine takes a numeric delivery dial: `exaggeration`, a float from `0.0`
+(flat) to `1.5` (animated), default `0.5`. It re-conditions the reference take
+per call, so it changes register and dynamics without changing the words. The
+clamp is applied in the backend, and out-of-range values are pulled to the
+nearest end rather than rejected.
+
+- **Chatterbox, English only.** `language: "en"` uses `ChatterboxTTS`, the model
+  the dial was built for. Any other language uses
+  `ChatterboxMultilingualTTS`, which silently invents words and stretches the
+  take when `exaggeration` is raised, so the backend ignores the request value
+  there and keeps its fixed per-language default.
+- **Not persisted.** `generations` has no column for it, so retrying or
+  regenerating a row falls back to the default unless the caller passes it
+  again. Go through `POST /generate` when the exact intensity matters.
+
+```json
+{"profile_id": "...", "text": "...", "language": "en", "engine": "chatterbox", "exaggeration": 1.1}
+```
 
 ## Memory Management
 

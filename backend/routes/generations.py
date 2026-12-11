@@ -136,6 +136,7 @@ async def generate_speech(
             normalize=data.normalize,
             effects_chain=effects_chain_config,
             instruct=data.instruct,
+            exaggeration=data.exaggeration,
             mode="generate",
             max_chunk_chars=data.max_chunk_chars,
             crossfade_ms=data.crossfade_ms,
@@ -341,8 +342,8 @@ async def stream_speech(
     tts_model = get_tts_backend_for_engine(engine)
     model_size = data.model_size or "1.7B"
 
-    await ensure_model_cached_or_raise(engine, model_size)
-    await load_engine_model(engine, model_size)
+    await ensure_model_cached_or_raise(engine, model_size, language=data.language)
+    await load_engine_model(engine, model_size, language=data.language)
 
     voice_prompt = await profiles.create_voice_prompt_for_profile(
         data.profile_id,
@@ -371,6 +372,7 @@ async def stream_speech(
             language=data.language,
             seed=data.seed,
             instruct=data.instruct,
+            exaggeration=data.exaggeration,
             max_chunk_chars=data.max_chunk_chars,
             crossfade_ms=data.crossfade_ms,
             trim_fn=trim_fn,

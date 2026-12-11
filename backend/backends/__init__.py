@@ -118,6 +118,11 @@ class TTSBackend(Protocol):
         """
         Generate audio from text.
 
+        An engine that takes a numeric delivery dial (Chatterbox: ``exaggeration``,
+        English model only) adds it as a keyword-only optional argument beyond
+        this protocol; callers pass it through ``generate_chunked``, which only
+        forwards it when set. Engines without one are unchanged.
+
         Returns:
             Tuple of (audio_array, sample_rate)
         """
@@ -630,8 +635,13 @@ def engine_has_model_sizes(engine: str) -> bool:
     return len(configs) > 1
 
 
-async def load_engine_model(engine: str, model_size: str = "default") -> None:
-    """Load a model for the given engine, handling engines with multiple model sizes."""
+async def load_engine_model(engine: str, model_size: str = "default", language: Optional[str] = None) -> None:
+    """Load a model for the given engine, handling engines with multiple model sizes.
+
+    ``language`` only matters to engines whose weights depend on it: Chatterbox
+    has a separate English model and multilingual model. Engines that ignore it
+    are called exactly as before.
+    """
     # Local patch (anton): an 8 GB GPU holds one model, and Voicebox keeps every
     # engine it has used loaded, so free the others first. Ceiling: no
     # concurrency guard; drop this patch if upstream adds an auto-unload setting.
@@ -644,11 +654,13 @@ async def load_engine_model(engine: str, model_size: str = "default") -> None:
         await backend.load_model_async(model_size)
     elif engine == "tada":
         await backend.load_model(model_size)
+    elif engine == "chatterbox":
+        await backend.load_model(language=language)
     else:
         await backend.load_model()
 
 
-async def ensure_model_cached_or_raise(engine: str, model_size: str = "default") -> None:
+async def ensure_model_cached_or_raise(engine: str, model_size: str = "default", language: Optional[str] = None) -> None:
     """Check if a model is cached, raise HTTPException if not. Used by streaming endpoint."""
     from fastapi import HTTPException
 
@@ -666,7 +678,12 @@ async def ensure_model_cached_or_raise(engine: str, model_size: str = "default")
                 detail=f"Model {model_size} is not downloaded yet. Use /generate to trigger a download.",
             )
     else:
-        if not backend._is_model_cached():
+        cached = (
+            backend._is_model_cached(language=language)
+            if engine == "chatterbox"
+            else backend._is_model_cached()
+        )
+        if not cached:
             display = cfg.display_name if cfg else engine
             raise HTTPException(
                 status_code=400,

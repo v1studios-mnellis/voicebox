@@ -210,6 +210,7 @@ async def generate_chunked(
     language: str = "en",
     seed: int | None = None,
     instruct: str | None = None,
+    exaggeration: float | None = None,
     max_chunk_chars: int = DEFAULT_MAX_CHUNK_CHARS,
     crossfade_ms: int = 50,
     trim_fn=None,
@@ -233,6 +234,9 @@ async def generate_chunked(
         Input text (may be arbitrarily long).
     voice_prompt, language, seed, instruct
         Forwarded to ``backend.generate()`` verbatim.
+    exaggeration : float | None
+        Forwarded to ``backend.generate()`` when set; engines whose
+        ``generate()`` has no such parameter are called exactly as before.
     max_chunk_chars : int
         Maximum characters per chunk (default 800).
     crossfade_ms : int
@@ -261,6 +265,8 @@ async def generate_chunked(
             language,
             chunk_seed,
             instruct,
+            # Only passed when set: most backends' generate() has no such argument.
+            **({} if exaggeration is None else {"exaggeration": exaggeration}),
         )
 
         if runaway_detector is not None and runaway_detector(chunk_audio, chunk_sr):

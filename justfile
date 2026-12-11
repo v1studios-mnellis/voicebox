@@ -119,7 +119,9 @@ setup-python:
     fi
     "{{ python }}" -m pip install -r {{ backend_dir }}/requirements.txt
     # Chatterbox pins numpy<1.26 / torch==2.6 which break on Python 3.12+
-    "{{ python }}" -m pip install --no-deps chatterbox-tts
+    # 0.1.7 pinned: the English/multilingual split in backends/chatterbox_backend.py
+    # depends on this release's from_pretrained() file list and generate() kwargs.
+    "{{ python }}" -m pip install --no-deps chatterbox-tts==0.1.7
     # HumeAI TADA pins torch>=2.7,<2.8 which conflicts with our torch>=2.1
     "{{ python }}" -m pip install --no-deps hume-tada
     # OmniVoice requires transformers>=5.3; we vendor the one class it
@@ -208,7 +210,7 @@ setup-python:
         Write-Host "  python -m pip install intel-extension-for-pytorch --index-url https://download.pytorch.org/whl/xpu"; \
     }; \
     Invoke-Pip install -r {{ backend_dir }}/requirements.txt; \
-    Invoke-Pip install --no-deps chatterbox-tts; \
+    Invoke-Pip install --no-deps chatterbox-tts==0.1.7; \
     Invoke-Pip install --no-deps hume-tada; \
     Invoke-Pip install --no-deps omnivoice; \
     Invoke-Pip install git+https://github.com/QwenLM/Qwen3-TTS.git; \
